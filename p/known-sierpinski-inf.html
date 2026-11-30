@@ -1,0 +1,133 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="用很少的算力尝试公开的数学问题，照实列出做出来的和没做出来的。"><title>Sierpiński 数有无穷多个</title><link rel="stylesheet" href="../style.css"></head><body><div class="vortex" aria-hidden="true"></div><header><p><a href="../index.html">← 全部题目</a></p><h1>Sierpiński 数有无穷多个</h1><p><span class="tag verified">已知结果：完整形式化验证</span> <span class="mut">已知结果，初等数论，档：低（只在本项目放宽），已知结果的形式化</span></p></header><main>
+<h2>原题</h2><p>对任意 N，存在奇数 k&gt;N，使所有 n≥1 都有 k·2ⁿ+1 不是素数。</p><p class="mut">来源：W. Sierpiński, 1960；覆盖集来自 J. Selfridge 的 78557（按一般资料填写，没有逐条核对原文）。中文陈述由本项目改写，以来源为准。</p><p>第一轮的提示（Claude 写的）：Take k = 78557 + 140100870*(N+1), where 140100870 = 2*3*5*7*13*19*37*73. So k is odd, and k % p = 78557 % p for p in {3,5,7,13,19,37,73} (omega). With 2^36 ≡ 1 mod each p, primes for r = n % 36 = 0..35: 3,5,3,73,3,5,3,7,3,5,3,13,3,5,3,19,3,5,3,7,3,5,3,13,3,5,3,37,3,5,3,7,3,5,3,13.
+1. lemma cov (k p r q : ℕ) (hk : k % p = 78557 % p) (h1 : 2^36 % p = 1 % p) (h2 : (78557 * 2^r + 1) % p = 0) : p ∣ k * 2^(36*q+r) + 1. Show k*2^(36*q+r)+1 ≡ 78557*2^r+1 [MOD p] (Nat.ModEq.add_right, mul, pow, pow_add, pow_mul), then Nat.dvd_of_mod_eq_zero.
+2. If p ∣ value, p ≠ 1 and p ≤ 73 &lt; value, the value isn&#x27;t prime (Nat.Prime.eq_one_or_self_of_dvd, Nat.one_le_two_pow, nlinarith).
+3. n = 36*q + r; interval_cases r; use the table.</p><p>第 5 轮的方向（Claude 写的）：</p><pre>Please do write the 36 cases: each is one short line. This proof of a similar covering statement already compiles. Adapt it (period 36 instead of 24, +1 instead of -1):
+```lean
+theorem solution : FSpec.Target := by
+  unfold FSpec.Target
+  intro n hn
+  obtain ⟨q, r, hn_eq, hr⟩ : ∃ q r, n = 24 * q + r ∧ r &lt; 24 := by
+    exact ⟨n / 24, n % 24, by omega, Nat.mod_lt _ (by norm_num)⟩
+  have cov : ∀ p r q : ℕ, 2^24 % p = 1 % p → 509203 * 2^r % p = 1 % p →
+      p ∣ 509203 * 2^(24*q+r) - 1 := by
+    intro p r q h1 h2
+    have h2&#x27; : 509203 * 2^r ≡ 1 [MOD p] := h2
+    have h1&#x27; : 2^24 ≡ 1 [MOD p] := h1
+    have hpow : (2^24)^q ≡ 1^q [MOD p] := h1&#x27;.pow q
+    have hpow&#x27; : 2^(24*q) ≡ 1 [MOD p] := by
+      simpa [pow_mul] using hpow
+    have hmul : 509203 * 2^r * 2^(24*q) ≡ 1 * 1 [MOD p] := h2&#x27;.mul hpow&#x27;
+    have heq : 509203 * 2^(24*q+r) = 509203 * 2^r * 2^(24*q) := by
+      rw [pow_add]; ring
+    have hmod : 509203 * 2^(24*q+r) ≡ 1 [MOD p] := by
+      rw [heq]; simpa using hmul
+    have hle : 1 ≤ 509203 * 2^(24*q+r) := by
+      apply Nat.one_le_iff_ne_zero.mpr
+      positivity
+    exact (Nat.modEq_iff_dvd&#x27; hle).mp hmod.symm
+  have big : ∀ n p : ℕ, p ≠ 1 → p ≤ 241 → p ∣ 509203 * 2^n - 1 →
+      ¬ (509203 * 2^n - 1).Prime := by
+    intro n p hp1 hp hd hprime
+    have hle : 1 ≤ 2^n := Nat.one_le_two_pow
+    have hpos : 0 &lt; 509203 * 2^n := by positivity
+    have := hprime.eq_one_or_self_of_dvd p hd
+    omega
+  subst hn_eq
+  interval_cases r
+  · exact big _ 3 (by norm_num) (by norm_num) (cov 3 0 q (by norm_num) (by norm_num))
+  · exact big _ 5 (by norm_num) (by norm_num) (cov 5 1 q (by norm_num) (by norm_num))
+  · exact big _ 3 (by norm_num) (by norm_num) (cov 3 2 q (by norm_num) (by norm_num))
+  · exact big _ 241 (by norm_num) (by norm_num) (cov 241 3 q (by norm_num) (by norm_num))
+  · exact big _ 3 (by norm_num) (by norm_num) (cov 3 4 q (by norm_num) (by norm_num))
+  -- ... one such line for every residue r
+```
+Let k = 78557 + 140100870*(N+1); intro N; refine ⟨78557 + 140100870*(N+1), by omega, ⟨39278 + 70050435*(N+1), by ring⟩, ?_⟩; intro n hn; n = 36*q + r with r &lt; 36.
+cov: ∀ p r q, k % p = 78557 % p → 2^36 % p = 1 % p → (78557 * 2^r + 1) % p = 0 → p ∣ k * 2^(36*q+r) + 1. Proof: k*2^(36*q+r)+1 = k*2^r*2^(36*q)+1 ≡ 78557*2^r*1+1 ≡ 0 [MOD p] with Nat.ModEq.mul, Nat.ModEq.add_right; then (Nat.modEq_zero_iff_dvd).mp.
+big: if p ≠ 1, p ≤ 73 and p ∣ k*2^n+1, the number isn&#x27;t prime (eq_one_or_self_of_dvd, Nat.one_le_two_pow, nlinarith).
+Primes for r = 0..35: 3,5,3,73,3,5,3,7,3,5,3,13,3,5,3,19,3,5,3,7,3,5,3,13,3,5,3,37,3,5,3,7,3,5,3,13. Give k % p = 78557 % p as `by omega` in each line. No comments.</pre>
+<h2>Lean 陈述</h2><pre>∀ N : ℕ, ∃ k &gt; N, Odd k ∧ ∀ n : ℕ, 0 &lt; n → ¬ (k * 2 ^ n + 1).Prime</pre><h2>证明</h2><pre>theorem solution : FSpec.Target := by
+  unfold FSpec.Target
+  intro N
+  refine ⟨78557 + 140100870*(N+1), by omega, ⟨39278 + 70050435*(N+1), by ring⟩, ?_⟩
+  intro m hm
+  obtain ⟨q, r, hm_eq, hr⟩ : ∃ q r, m = 36 * q + r ∧ r &lt; 36 := by
+    exact ⟨m / 36, m % 36, by omega, Nat.mod_lt _ (by norm_num)⟩
+  have cov : ∀ p r q : ℕ, (78557 + 140100870*(N+1)) % p = 78557 % p → 2^36 % p = 1 % p →
+      (78557 * 2^r + 1) % p = 0 →
+      p ∣ (78557 + 140100870*(N+1)) * 2^(36*q+r) + 1 := by
+    intro p r q hk h1 h2
+    have hk&#x27; : (78557 + 140100870*(N+1)) ≡ 78557 [MOD p] := by
+      rw [Nat.ModEq, hk]
+    have h1&#x27; : 2^36 ≡ 1 [MOD p] := h1
+    have hpow : (2^36)^q ≡ 1^q [MOD p] := h1&#x27;.pow q
+    have hpow&#x27; : 2^(36*q) ≡ 1 [MOD p] := by
+      simpa [pow_mul] using hpow
+    have h2&#x27; : 78557 * 2^r + 1 ≡ 0 [MOD p] := h2
+    have hmul : (78557 + 140100870*(N+1)) * 2^r * 2^(36*q) ≡ 78557 * 2^r * 1 [MOD p] :=
+      (hk&#x27;.mul (Nat.ModEq.refl _)).mul hpow&#x27;
+    have heq : (78557 + 140100870*(N+1)) * 2^(36*q+r) + 1
+        = (78557 + 140100870*(N+1)) * 2^r * 2^(36*q) + 1 := by
+      rw [pow_add]; ring
+    have hmod : (78557 + 140100870*(N+1)) * 2^(36*q+r) + 1 ≡ 0 [MOD p] := by
+      rw [heq]
+      have h3 : (78557 + 140100870*(N+1)) * 2^r * 2^(36*q) ≡ 78557 * 2^r [MOD p] := by
+        simpa using hmul
+      have h4 : 78557 * 2^r + 1 ≡ 0 [MOD p] := h2&#x27;
+      exact (h3.add_right 1).trans h4
+    exact (Nat.modEq_zero_iff_dvd).mp hmod
+  have big : ∀ m p : ℕ, p ≠ 1 → p ≤ 73 → p ∣ (78557 + 140100870*(N+1)) * 2^m + 1 →
+      ¬ ((78557 + 140100870*(N+1)) * 2^m + 1).Prime := by
+    intro m p hp1 hp hd hprime
+    have hle : 1 ≤ 2^m := Nat.one_le_two_pow
+    have hge : 78558 ≤ (78557 + 140100870*(N+1)) * 2^m + 1 := by nlinarith
+    have := hprime.eq_one_or_self_of_dvd p hd
+    omega
+  subst hm_eq
+  interval_cases r
+  · exact big _ 3 (by norm_num) (by norm_num) (cov 3 0 q (by omega) (by norm_num) (by norm_num))
+  · exact big _ 5 (by norm_num) (by norm_num) (cov 5 1 q (by omega) (by norm_num) (by norm_num))
+  · exact big _ 3 (by norm_num) (by norm_num) (cov 3 2 q (by omega) (by norm_num) (by norm_num))
+  · exact big _ 73 (by norm_num) (by norm_num) (cov 73 3 q (by omega) (by norm_num) (by norm_num))
+  · exact big _ 3 (by norm_num) (by norm_num) (cov 3 4 q (by omega) (by norm_num) (by norm_num))
+  · exact big _ 5 (by norm_num) (by norm_num) (cov 5 5 q (by omega) (by norm_num) (by norm_num))
+  · exact big _ 3 (by norm_num) (by norm_num) (cov 3 6 q (by omega) (by norm_num) (by norm_num))
+  · exact big _ 7 (by norm_num) (by norm_num) (cov 7 7 q (by omega) (by norm_num) (by norm_num))
+  · exact big _ 3 (by norm_num) (by norm_num) (cov 3 8 q (by omega) (by norm_num) (by norm_num))
+  · exact big _ 5 (by norm_num) (by norm_num) (cov 5 9 q (by omega) (by norm_num) (by norm_num))
+  · exact big _ 3 (by norm_num) (by norm_num) (cov 3 10 q (by omega) (by norm_num) (by norm_num))
+  · exact big _ 13 (by norm_num) (by norm_num) (cov 13 11 q (by omega) (by norm_num) (by norm_num))
+  · exact big _ 3 (by norm_num) (by norm_num) (cov 3 12 q (by omega) (by norm_num) (by norm_num))
+  · exact big _ 5 (by norm_num) (by norm_num) (cov 5 13 q (by omega) (by norm_num) (by norm_num))
+  · exact big _ 3 (by norm_num) (by norm_num) (cov 3 14 q (by omega) (by norm_num) (by norm_num))
+  · exact big _ 19 (by norm_num) (by norm_num) (cov 19 15 q (by omega) (by norm_num) (by norm_num))
+  · exact big _ 3 (by norm_num) (by norm_num) (cov 3 16 q (by omega) (by norm_num) (by norm_num))
+  · exact big _ 5 (by norm_num) (by norm_num) (cov 5 17 q (by omega) (by norm_num) (by norm_num))
+  · exact big _ 3 (by norm_num) (by norm_num) (cov 3 18 q (by omega) (by norm_num) (by norm_num))
+  · exact big _ 7 (by norm_num) (by norm_num) (cov 7 19 q (by omega) (by norm_num) (by norm_num))
+  · exact big _ 3 (by norm_num) (by norm_num) (cov 3 20 q (by omega) (by norm_num) (by norm_num))
+  · exact big _ 5 (by norm_num) (by norm_num) (cov 5 21 q (by omega) (by norm_num) (by norm_num))
+  · exact big _ 3 (by norm_num) (by norm_num) (cov 3 22 q (by omega) (by norm_num) (by norm_num))
+  · exact big _ 13 (by norm_num) (by norm_num) (cov 13 23 q (by omega) (by norm_num) (by norm_num))
+  · exact big _ 3 (by norm_num) (by norm_num) (cov 3 24 q (by omega) (by norm_num) (by norm_num))
+  · exact big _ 5 (by norm_num) (by norm_num) (cov 5 25 q (by omega) (by norm_num) (by norm_num))
+  · exact big _ 3 (by norm_num) (by norm_num) (cov 3 26 q (by omega) (by norm_num) (by norm_num))
+  · exact big _ 37 (by norm_num) (by norm_num) (cov 37 27 q (by omega) (by norm_num) (by norm_num))
+  · exact big _ 3 (by norm_num) (by norm_num) (cov 3 28 q (by omega) (by norm_num) (by norm_num))
+  · exact big _ 5 (by norm_num) (by norm_num) (cov 5 29 q (by omega) (by norm_num) (by norm_num))
+  · exact big _ 3 (by norm_num) (by norm_num) (cov 3 30 q (by omega) (by norm_num) (by norm_num))
+  · exact big _ 7 (by norm_num) (by norm_num) (cov 7 31 q (by omega) (by norm_num) (by norm_num))
+  · exact big _ 3 (by norm_num) (by norm_num) (cov 3 32 q (by omega) (by norm_num) (by norm_num))
+  · exact big _ 5 (by norm_num) (by norm_num) (cov 5 33 q (by omega) (by norm_num) (by norm_num))
+  · exact big _ 3 (by norm_num) (by norm_num) (cov 3 34 q (by omega) (by norm_num) (by norm_num))
+  · exact big _ 13 (by norm_num) (by norm_num) (cov 13 35 q (by omega) (by norm_num) (by norm_num))</pre>
+<h2>检查记录</h2><table><tr><td>查现状</td><td>按关键词查了本机 Mathlib，按文件名查了 lefttosolve 的证明库，没找到同样的结果。没找到不等于没人做过。</td></tr><tr><td>陈述探测</td><td>简单策略证不了，也否不掉（正常）</td></tr><tr><td>陈述初查</td><td>DeepSeek：通过。VERDICT: FAITHFUL | Quantifiers, oddness, k&gt;N, and n≥1 non-primality all match exactly.</td></tr><tr><td>有限搜索</td><td>不适用</td></tr><tr><td>证明尝试</td><td>DeepSeek 写的证明通过了 Lean 检查，陈述已由独立 agent 核对（第 5 轮；检查 3 次）</td></tr><tr><td>用量</td><td>5 次调用，19,794 token</td></tr></table>
+<h2>复核</h2><table><tr><td>2026-11-29T22:53:25Z</td><td>独立 Claude agent（只看题意和 Lean 陈述）：final_statement → ok。6 条盲测中判为忠于原题；盲测混了 2 条改弱的陈述，都被查出。 没有人工审稿。</td></tr></table>
+<h2>重跑</h2><p class="mut">需要项目存档里的程序，这个网站上没有。</p><pre>cd 数学猜想工厂
+python3 factory/verify.py    # 重查所有保存的证明，不花 token
+python3 factory/controls.py known   # 会调用模型；对照必须先全部通过
+python3 factory/run_known.py  # 做完的阶段会跳过
+python3 factory/build_site.py</pre>
+<h2>AI 和人各做了什么</h2><p>AI：Claude 选题、写 Lean 陈述和证明思路、写检查和搜索程序；DeepSeek 初查陈述、尝试证明，通过的题再由另一个 Claude agent 核对陈述。程序：查现状、有限搜索、Lean 检查。</p><p>人：项目负责人提出目标并定规则，没有审过这道题的数学内容。</p>
+<h2>局限</h2><p>这是已知结果，不是新结果，也不算解决开放问题。查现状只看了几个来源，搜不到不等于没人解决。DeepSeek 的初查不能代替独立的陈述核对。失败只说明这一次尝试没有成功。</p>
+<h2>版本和更正</h2><table><tr><td>2026-11-29T22:27:55Z</td><td>probe：ok</td></tr><tr><td>2026-11-29T22:32:17Z</td><td>faith：ok</td></tr><tr><td>2026-11-29T22:32:18Z</td><td>attempt：fail</td></tr><tr><td>2026-11-29T22:42:05Z</td><td>attempt：lean_ok</td></tr></table></main><footer class="mut">页面于 2026-11-30T11:44:24Z 由运行记录生成。论文和 Lean 文件存档：<a href="https://doi.org/10.5281/zenodo.24682616">Zenodo 10.5281/zenodo.24682616</a>。题目来自 formal-conjectures 和 erdosproblems.com 的引用，陈述由本项目重写。</footer><script>(()=>{if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;let r=0;addEventListener("scroll",()=>{if(r)return;r=requestAnimationFrame(()=>{document.documentElement.style.setProperty("--s",(scrollY/Math.max(1,document.body.scrollHeight-innerHeight)).toFixed(4));r=0})},{passive:true});const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}},{rootMargin:"0px 0px -6% 0px"});document.querySelectorAll("main h2,main table,main ul.list li,main pre,main details").forEach(e=>{if(e.getBoundingClientRect().top>innerHeight){e.classList.add("rv");io.observe(e)}});document.querySelectorAll(".nums b").forEach(b=>{const n=+b.textContent;if(!(n>0))return;let t0=0;const f=t=>{t0=t0||t;const k=Math.min(1,(t-t0)/900);b.textContent=Math.round(n*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)};b.textContent="0";requestAnimationFrame(f)})})()</script></body></html>

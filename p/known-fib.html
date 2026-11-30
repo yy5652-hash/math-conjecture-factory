@@ -1,0 +1,81 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="用很少的算力尝试公开的数学问题，照实列出做出来的和没做出来的。"><title>每个正整数都整除某个斐波那契数</title><link rel="stylesheet" href="../style.css"></head><body><div class="vortex" aria-hidden="true"></div><header><p><a href="../index.html">← 全部题目</a></p><h1>每个正整数都整除某个斐波那契数</h1><p><span class="tag verified">已知结果：完整形式化验证</span> <span class="mut">已知结果，初等数论，档：低（只在本项目放宽），已知结果的形式化</span></p></header><main>
+<h2>原题</h2><p>对每个 m&gt;0，存在 n&gt;0，使 m 整除 F_n。</p><p class="mut">来源：D. D. Wall, Fibonacci series modulo m, Amer. Math. Monthly 67 (1960)（按一般资料填写，没有逐条核对原文）。中文陈述由本项目改写，以来源为准。</p><p>第一轮的提示（Claude 写的）：Pigeonhole on the pairs (F_i, F_(i+1)) mod m gives i&lt;j with equal pairs; step backwards using F_(i) = F_(i+2) - F_(i+1) to get F_(j-i) = 0 mod m. Work in ZMod m with Finite.exists_ne_map_eq_of_infinite.</p><p>第 2 轮的方向（Claude 写的）：</p><pre>intro m hm; haveI : NeZero m := ⟨by omega⟩. Let f : ℕ → ZMod m × ZMod m := fun i =&gt; ((Nat.fib i : ZMod m), (Nat.fib (i+1) : ZMod m)).
+1. back: ∀ i d, f i = f (i+d) → f 0 = f d, by induction on i. Step: from f (i+1) = f (i+1+d), take the two components (Prod.ext_iff), use Nat.fib_add_two with push_cast for fib (i+2) and fib (i+d+2), cancel to get f i = f (i+d). Rewrite index sums with `show` or `Nat.add_right_comm`.
+2. obtain ⟨i, j, hij, h⟩ := Finite.exists_ne_map_eq_of_infinite f. Use rcases lt_or_gt_of_ne hij; with d = j - i &gt; 0 (or i - j) get f 0 = f d.
+3. The first component gives (Nat.fib d : ZMod m) = 0 (Nat.fib_zero), so m ∣ Nat.fib d by (ZMod.natCast_eq_zero_iff _ _).1.</pre><p>第 3 轮的方向（Claude 写的）：</p><pre>In the induction step, state each recurrence separately and cast it: have e1 : (Nat.fib (i+2) : ZMod m) = Nat.fib i + Nat.fib (i+1) := by exact_mod_cast congrArg (Nat.cast : ℕ → ZMod m) (Nat.fib_add_two (n := i)); the same for index i+d, writing the index as (i+d)+2 and using `show` or `by rw [show i + 1 + d + 1 = (i + d) + 2 by omega]` to match. To get equality from a difference use sub_eq_zero.mp. Or finish with `linear_combination`.</pre>
+<h2>Lean 陈述</h2><pre>∀ m : ℕ, 0 &lt; m → ∃ n : ℕ, 0 &lt; n ∧ m ∣ Nat.fib n</pre><h2>证明</h2><pre>theorem solution : FSpec.Target := by
+  unfold FSpec.Target
+  intro m hm
+  haveI : NeZero m := ⟨by omega⟩
+  let f : ℕ → ZMod m × ZMod m := fun i =&gt; ((Nat.fib i : ZMod m), (Nat.fib (i+1) : ZMod m))
+  have back : ∀ i d, f i = f (i+d) → f 0 = f d := by
+    intro i
+    induction i with
+    | zero =&gt; intro d h; simpa using h
+    | succ i ih =&gt;
+      intro d h
+      have h1 : f (i+1) = f (i+1+d) := h
+      have hfib1 : (Nat.fib (i+1) : ZMod m) = (Nat.fib (i+1+d) : ZMod m) := by
+        have := (Prod.ext_iff.mp h1).1
+        simpa [f] using this
+      have hfib2 : (Nat.fib (i+1+1) : ZMod m) = (Nat.fib (i+1+d+1) : ZMod m) := by
+        have := (Prod.ext_iff.mp h1).2
+        simpa [f] using this
+      have e1 : (Nat.fib (i+1+1) : ZMod m) = (Nat.fib i : ZMod m) + (Nat.fib (i+1) : ZMod m) := by
+        have := congrArg (Nat.cast : ℕ → ZMod m) (Nat.fib_add_two (n := i))
+        simpa using this
+      have e2 : (Nat.fib (i+1+d+1) : ZMod m) = (Nat.fib (i+d) : ZMod m) + (Nat.fib (i+d+1) : ZMod m) := by
+        have hidx : i + 1 + d + 1 = (i + d) + 2 := by omega
+        rw [hidx]
+        have := congrArg (Nat.cast : ℕ → ZMod m) (Nat.fib_add_two (n := i+d))
+        simpa using this
+      have hidx2 : i + 1 + d = i + d + 1 := by omega
+      have hfib2&#x27; : (Nat.fib (i+d+1) : ZMod m) = (Nat.fib (i+1+d) : ZMod m) := by
+        rw [hidx2]
+      have hsum : (Nat.fib i : ZMod m) + (Nat.fib (i+1) : ZMod m) =
+                  (Nat.fib (i+d) : ZMod m) + (Nat.fib (i+d+1) : ZMod m) := by
+        rw [← e1, hfib2, e2]
+      have hb : (Nat.fib (i+1) : ZMod m) = (Nat.fib (i+d+1) : ZMod m) := by
+        have := hfib1
+        rw [hidx2] at this
+        exact this
+      have hfib0 : (Nat.fib i : ZMod m) = (Nat.fib (i+d) : ZMod m) := by
+        have h2 : (Nat.fib i : ZMod m) + (Nat.fib (i+1) : ZMod m) -
+                  ((Nat.fib (i+d) : ZMod m) + (Nat.fib (i+d+1) : ZMod m)) = 0 := by
+          rw [hsum]; ring
+        rw [hb] at h2
+        have h3 : (Nat.fib i : ZMod m) - (Nat.fib (i+d) : ZMod m) = 0 := by
+          linear_combination h2
+        exact sub_eq_zero.mp h3
+      have hfib1&#x27; : (Nat.fib (i+1) : ZMod m) = (Nat.fib (i+d+1) : ZMod m) := hb
+      have : f i = f (i+d) := by
+        show ((Nat.fib i : ZMod m), (Nat.fib (i+1) : ZMod m)) =
+             ((Nat.fib (i+d) : ZMod m), (Nat.fib (i+d+1) : ZMod m))
+        exact Prod.ext hfib0 hfib1&#x27;
+      exact ih d this
+  obtain ⟨i, j, hij, h⟩ := Finite.exists_ne_map_eq_of_infinite f
+  rcases lt_or_gt_of_ne hij with hlt | hlt
+  · have hd : f 0 = f (j - i) := back i (j - i) (by
+      have : i + (j - i) = j := by omega
+      rw [this]; exact h)
+    refine ⟨j - i, by omega, ?_⟩
+    have hfst := (Prod.ext_iff.mp hd).1
+    simp only [f, Nat.fib_zero, Nat.cast_zero] at hfst
+    exact (ZMod.natCast_eq_zero_iff _ _).1 hfst.symm
+  · have hd : f 0 = f (i - j) := back j (i - j) (by
+      have : j + (i - j) = i := by omega
+      rw [this]; exact h.symm)
+    refine ⟨i - j, by omega, ?_⟩
+    have hfst := (Prod.ext_iff.mp hd).1
+    simp only [f, Nat.fib_zero, Nat.cast_zero] at hfst
+    exact (ZMod.natCast_eq_zero_iff _ _).1 hfst.symm</pre>
+<h2>检查记录</h2><table><tr><td>查现状</td><td>按关键词查了本机 Mathlib，按文件名查了 lefttosolve 的证明库，没找到同样的结果。没找到不等于没人做过。</td></tr><tr><td>陈述探测</td><td>简单策略证不了，也否不掉（正常）</td></tr><tr><td>陈述初查</td><td>DeepSeek：通过。VERDICT: FAITHFUL | Quantifiers and divisibility match: every positive m has a positive n with m ∣ Nat.fib n.</td></tr><tr><td>有限搜索</td><td>不适用</td></tr><tr><td>证明尝试</td><td>DeepSeek 写的证明通过了 Lean 检查，陈述已由独立 agent 核对（第 3 轮；检查 2 次）</td></tr><tr><td>用量</td><td>8 次调用，25,311 token</td></tr></table>
+<h2>复核</h2><table><tr><td>2026-11-29T22:53:25Z</td><td>独立 Claude agent（只看题意和 Lean 陈述）：final_statement → ok。9 条盲测中判为忠于原题；盲测混了 2 条改弱的陈述，都被查出。 没有人工审稿。</td></tr></table>
+<h2>重跑</h2><p class="mut">需要项目存档里的程序，这个网站上没有。</p><pre>cd 数学猜想工厂
+python3 factory/verify.py    # 重查所有保存的证明，不花 token
+python3 factory/controls.py known   # 会调用模型；对照必须先全部通过
+python3 factory/run_known.py  # 做完的阶段会跳过
+python3 factory/build_site.py</pre>
+<h2>AI 和人各做了什么</h2><p>AI：Claude 选题、写 Lean 陈述和证明思路、写检查和搜索程序；DeepSeek 初查陈述、尝试证明，通过的题再由另一个 Claude agent 核对陈述。程序：查现状、有限搜索、Lean 检查。</p><p>人：项目负责人提出目标并定规则，没有审过这道题的数学内容。</p>
+<h2>局限</h2><p>这是已知结果，不是新结果，也不算解决开放问题。查现状只看了几个来源，搜不到不等于没人解决。DeepSeek 的初查不能代替独立的陈述核对。失败只说明这一次尝试没有成功。</p>
+<h2>版本和更正</h2><table><tr><td>2026-11-29T20:43:33Z</td><td>probe：ok</td></tr><tr><td>2026-11-29T20:47:36Z</td><td>faith：ok</td></tr><tr><td>2026-11-29T20:48:20Z</td><td>attempt：fail</td></tr><tr><td>2026-11-29T21:00:39Z</td><td>attempt：fail</td></tr><tr><td>2026-11-29T22:22:13Z</td><td>attempt：lean_ok</td></tr><tr><td>2026-11-29T21:05:04Z</td><td>更正：传给 DeepSeek 的报错里混有 Lean 的 Try this 提示；最后一次记录里，提示把真正的错误挤掉了。检查器已改，这题还没重试。</td></tr></table></main><footer class="mut">页面于 2026-11-30T11:44:24Z 由运行记录生成。论文和 Lean 文件存档：<a href="https://doi.org/10.5281/zenodo.24682616">Zenodo 10.5281/zenodo.24682616</a>。题目来自 formal-conjectures 和 erdosproblems.com 的引用，陈述由本项目重写。</footer><script>(()=>{if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;let r=0;addEventListener("scroll",()=>{if(r)return;r=requestAnimationFrame(()=>{document.documentElement.style.setProperty("--s",(scrollY/Math.max(1,document.body.scrollHeight-innerHeight)).toFixed(4));r=0})},{passive:true});const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}},{rootMargin:"0px 0px -6% 0px"});document.querySelectorAll("main h2,main table,main ul.list li,main pre,main details").forEach(e=>{if(e.getBoundingClientRect().top>innerHeight){e.classList.add("rv");io.observe(e)}});document.querySelectorAll(".nums b").forEach(b=>{const n=+b.textContent;if(!(n>0))return;let t0=0;const f=t=>{t0=t0||t;const k=Math.min(1,(t-t0)/900);b.textContent=Math.round(n*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)};b.textContent="0";requestAnimationFrame(f)})})()</script></body></html>

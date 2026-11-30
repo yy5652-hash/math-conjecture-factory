@@ -1,0 +1,125 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="用很少的算力尝试公开的数学问题，照实列出做出来的和没做出来的。"><title>Riesel 数有无穷多个</title><link rel="stylesheet" href="../style.css"></head><body><div class="vortex" aria-hidden="true"></div><header><p><a href="../index.html">← 全部题目</a></p><h1>Riesel 数有无穷多个</h1><p><span class="tag verified">已知结果：完整形式化验证</span> <span class="mut">已知结果，初等数论，档：低（只在本项目放宽），已知结果的形式化</span></p></header><main>
+<h2>原题</h2><p>对任意 N，存在奇数 k&gt;N，使所有 n≥1 都有 k·2ⁿ−1 不是素数。</p><p class="mut">来源：H. Riesel, 1956（覆盖同余）（按一般资料填写，没有逐条核对原文）。中文陈述由本项目改写，以来源为准。</p><p>第一轮的提示（Claude 写的）：Take k = 509203 + 11184810*(N+1), where 11184810 = 2*3*5*7*13*17*241. So k is odd (⟨_, by ring⟩ or by omega via Nat.odd_iff), and k % p = 509203 % p for p in {3,5,7,13,17,241} (omega). Primes for r = n % 24 = 0..23: 3,5,3,241,3,5,3,13,3,5,3,7,3,5,3,17,3,5,3,13,3,5,3,7.
+1. lemma cov (k p r q : ℕ) (hk : k % p = 509203 % p) (hk0 : 0 &lt; k) (h1 : 2^24 % p = 1 % p) (h2 : 509203 * 2^r % p = 1 % p) : p ∣ k * 2^(24*q+r) - 1, by Nat.ModEq (mul, pow, pow_add, pow_mul) and (Nat.modEq_iff_dvd&#x27; _).mp on the symm.
+2. If p ∣ value, p ≠ 1 and p ≤ 241 &lt; value, the value isn&#x27;t prime (Nat.Prime.eq_one_or_self_of_dvd, Nat.one_le_two_pow, nlinarith).
+3. n = 24*q + r; interval_cases r; use the table.</p><p>第 5 轮的方向（Claude 写的）：</p><pre>This proof of the single-number case already compiles. Adapt it:
+```lean
+theorem solution : FSpec.Target := by
+  unfold FSpec.Target
+  intro n hn
+  obtain ⟨q, r, hn_eq, hr⟩ : ∃ q r, n = 24 * q + r ∧ r &lt; 24 := by
+    exact ⟨n / 24, n % 24, by omega, Nat.mod_lt _ (by norm_num)⟩
+  have cov : ∀ p r q : ℕ, 2^24 % p = 1 % p → 509203 * 2^r % p = 1 % p →
+      p ∣ 509203 * 2^(24*q+r) - 1 := by
+    intro p r q h1 h2
+    have h2&#x27; : 509203 * 2^r ≡ 1 [MOD p] := h2
+    have h1&#x27; : 2^24 ≡ 1 [MOD p] := h1
+    have hpow : (2^24)^q ≡ 1^q [MOD p] := h1&#x27;.pow q
+    have hpow&#x27; : 2^(24*q) ≡ 1 [MOD p] := by
+      simpa [pow_mul] using hpow
+    have hmul : 509203 * 2^r * 2^(24*q) ≡ 1 * 1 [MOD p] := h2&#x27;.mul hpow&#x27;
+    have heq : 509203 * 2^(24*q+r) = 509203 * 2^r * 2^(24*q) := by
+      rw [pow_add]; ring
+    have hmod : 509203 * 2^(24*q+r) ≡ 1 [MOD p] := by
+      rw [heq]; simpa using hmul
+    have hle : 1 ≤ 509203 * 2^(24*q+r) := by
+      apply Nat.one_le_iff_ne_zero.mpr
+      positivity
+    exact (Nat.modEq_iff_dvd&#x27; hle).mp hmod.symm
+  have big : ∀ n p : ℕ, p ≠ 1 → p ≤ 241 → p ∣ 509203 * 2^n - 1 →
+      ¬ (509203 * 2^n - 1).Prime := by
+    intro n p hp1 hp hd hprime
+    have hle : 1 ≤ 2^n := Nat.one_le_two_pow
+    have hpos : 0 &lt; 509203 * 2^n := by positivity
+    have := hprime.eq_one_or_self_of_dvd p hd
+    omega
+  subst hn_eq
+  interval_cases r
+  · exact big _ 3 (by norm_num) (by norm_num) (cov 3 0 q (by norm_num) (by norm_num))
+  · exact big _ 5 (by norm_num) (by norm_num) (cov 5 1 q (by norm_num) (by norm_num))
+  · exact big _ 3 (by norm_num) (by norm_num) (cov 3 2 q (by norm_num) (by norm_num))
+  · exact big _ 241 (by norm_num) (by norm_num) (cov 241 3 q (by norm_num) (by norm_num))
+  · exact big _ 3 (by norm_num) (by norm_num) (cov 3 4 q (by norm_num) (by norm_num))
+  -- ... one such line for every residue r
+```
+Let k = 509203 + 11184810*(N+1); intro N; refine ⟨509203 + 11184810*(N+1), by omega, ⟨254601 + 5592405*(N+1), by ring⟩, ?_⟩; intro n hn.
+In cov replace 509203 by k and add the hypothesis hk : k % p = 509203 % p, so `h2&#x27; : k * 2^r ≡ 1 [MOD p] := (Nat.ModEq.mul_right _ hk).trans h2`. Give hk for the concrete primes as `by omega` (each call has a numeral p, so omega can do it). In big use k ≥ 509203. Use these primes for r = 0..23: 3,5,3,241,3,5,3,13,3,5,3,7,3,5,3,17,3,5,3,13,3,5,3,7. Don&#x27;t use a general lemma about p ∣ 11184810. No comments.</pre><p>第 6 轮的方向（Claude 写的）：</p><pre>Only `big` fails: omega can&#x27;t multiply by 2^m. Before the final omega add `have hge : 509203 ≤ (509203 + 11184810*(N+1)) * 2^m := by nlinarith` (use your own variable names; hle : 1 ≤ 2^m is in scope), as in a working proof of the +1 version. Change nothing else.</pre>
+<h2>Lean 陈述</h2><pre>∀ N : ℕ, ∃ k &gt; N, Odd k ∧ ∀ n : ℕ, 0 &lt; n → ¬ (k * 2 ^ n - 1).Prime</pre><h2>证明</h2><pre>theorem solution : FSpec.Target := by
+  unfold FSpec.Target
+  intro N
+  let k : ℕ := 509203 + 11184810 * (N + 1)
+  refine ⟨k, by omega, ⟨254601 + 5592405 * (N + 1), by ring⟩, ?_⟩
+  intro n hn
+  obtain ⟨q, r, hn_eq, hr⟩ : ∃ q r, n = 24 * q + r ∧ r &lt; 24 := by
+    exact ⟨n / 24, n % 24, by omega, Nat.mod_lt _ (by norm_num)⟩
+  have hk : 509203 ≤ k := by omega
+  have cov : ∀ p r q : ℕ, 2^24 % p = 1 % p → 509203 * 2^r % p = 1 % p →
+      k % p = 509203 % p → p ∣ k * 2^(24*q+r) - 1 := by
+    intro p r q h1 h2 hkmod
+    have h2&#x27; : k * 2^r ≡ 1 [MOD p] := by
+      have h2e : 509203 * 2^r ≡ 1 [MOD p] := h2
+      exact (Nat.ModEq.mul_right (2^r) hkmod).trans h2e
+    have h1&#x27; : 2^24 ≡ 1 [MOD p] := h1
+    have hpow : (2^24)^q ≡ 1^q [MOD p] := h1&#x27;.pow q
+    have hpow&#x27; : 2^(24*q) ≡ 1 [MOD p] := by
+      simpa [pow_mul] using hpow
+    have hmul : k * 2^r * 2^(24*q) ≡ 1 * 1 [MOD p] := h2&#x27;.mul hpow&#x27;
+    have heq : k * 2^(24*q+r) = k * 2^r * 2^(24*q) := by
+      rw [pow_add]; ring
+    have hmod : k * 2^(24*q+r) ≡ 1 [MOD p] := by
+      rw [heq]; simpa using hmul
+    have hle : 1 ≤ k * 2^(24*q+r) := by
+      apply Nat.one_le_iff_ne_zero.mpr
+      apply Nat.mul_ne_zero
+      · omega
+      · exact pow_ne_zero _ (by norm_num)
+    exact (Nat.modEq_iff_dvd&#x27; hle).mp hmod.symm
+  have big : ∀ n p : ℕ, p ≠ 1 → p ≤ 241 → 509203 ≤ k → p ∣ k * 2^n - 1 →
+      ¬ (k * 2^n - 1).Prime := by
+    intro n p hp1 hp241 hkge hd hprime
+    have hle : 1 ≤ 2^n := by
+      apply Nat.one_le_iff_ne_zero.mpr
+      exact pow_ne_zero _ (by norm_num)
+    have hge : 509203 ≤ (509203 + 11184810*(N+1)) * 2^n := by nlinarith
+    have hk_eq : k = 509203 + 11184810*(N+1) := rfl
+    have hge2 : 509203 ≤ k * 2^n := by
+      rw [hk_eq]; exact hge
+    have : (k * 2^n - 1).Prime := hprime
+    have := hprime.eq_one_or_self_of_dvd p hd
+    omega
+  subst hn_eq
+  interval_cases r
+  · exact big _ 3 (by norm_num) (by norm_num) hk (cov 3 0 q (by norm_num) (by norm_num) (by omega))
+  · exact big _ 5 (by norm_num) (by norm_num) hk (cov 5 1 q (by norm_num) (by norm_num) (by omega))
+  · exact big _ 3 (by norm_num) (by norm_num) hk (cov 3 2 q (by norm_num) (by norm_num) (by omega))
+  · exact big _ 241 (by norm_num) (by norm_num) hk (cov 241 3 q (by norm_num) (by norm_num) (by omega))
+  · exact big _ 3 (by norm_num) (by norm_num) hk (cov 3 4 q (by norm_num) (by norm_num) (by omega))
+  · exact big _ 5 (by norm_num) (by norm_num) hk (cov 5 5 q (by norm_num) (by norm_num) (by omega))
+  · exact big _ 3 (by norm_num) (by norm_num) hk (cov 3 6 q (by norm_num) (by norm_num) (by omega))
+  · exact big _ 13 (by norm_num) (by norm_num) hk (cov 13 7 q (by norm_num) (by norm_num) (by omega))
+  · exact big _ 3 (by norm_num) (by norm_num) hk (cov 3 8 q (by norm_num) (by norm_num) (by omega))
+  · exact big _ 5 (by norm_num) (by norm_num) hk (cov 5 9 q (by norm_num) (by norm_num) (by omega))
+  · exact big _ 3 (by norm_num) (by norm_num) hk (cov 3 10 q (by norm_num) (by norm_num) (by omega))
+  · exact big _ 7 (by norm_num) (by norm_num) hk (cov 7 11 q (by norm_num) (by norm_num) (by omega))
+  · exact big _ 3 (by norm_num) (by norm_num) hk (cov 3 12 q (by norm_num) (by norm_num) (by omega))
+  · exact big _ 5 (by norm_num) (by norm_num) hk (cov 5 13 q (by norm_num) (by norm_num) (by omega))
+  · exact big _ 3 (by norm_num) (by norm_num) hk (cov 3 14 q (by norm_num) (by norm_num) (by omega))
+  · exact big _ 17 (by norm_num) (by norm_num) hk (cov 17 15 q (by norm_num) (by norm_num) (by omega))
+  · exact big _ 3 (by norm_num) (by norm_num) hk (cov 3 16 q (by norm_num) (by norm_num) (by omega))
+  · exact big _ 5 (by norm_num) (by norm_num) hk (cov 5 17 q (by norm_num) (by norm_num) (by omega))
+  · exact big _ 3 (by norm_num) (by norm_num) hk (cov 3 18 q (by norm_num) (by norm_num) (by omega))
+  · exact big _ 13 (by norm_num) (by norm_num) hk (cov 13 19 q (by norm_num) (by norm_num) (by omega))
+  · exact big _ 3 (by norm_num) (by norm_num) hk (cov 3 20 q (by norm_num) (by norm_num) (by omega))
+  · exact big _ 5 (by norm_num) (by norm_num) hk (cov 5 21 q (by norm_num) (by norm_num) (by omega))
+  · exact big _ 3 (by norm_num) (by norm_num) hk (cov 3 22 q (by norm_num) (by norm_num) (by omega))
+  · exact big _ 7 (by norm_num) (by norm_num) hk (cov 7 23 q (by norm_num) (by norm_num) (by omega))</pre>
+<h2>检查记录</h2><table><tr><td>查现状</td><td>按关键词查了本机 Mathlib，按文件名查了 lefttosolve 的证明库，没找到同样的结果。没找到不等于没人做过。</td></tr><tr><td>陈述探测</td><td>简单策略证不了，也否不掉（正常）</td></tr><tr><td>陈述初查</td><td>DeepSeek：通过。VERDICT: FAITHFUL | Matches quantifiers, odd k&gt;N, n≥1, and non-primality; subtraction is safe since k≥1 and n≥1.</td></tr><tr><td>有限搜索</td><td>不适用</td></tr><tr><td>证明尝试</td><td>DeepSeek 写主体、Claude 改了一部分（见更正），证明通过了 Lean 检查，陈述已由独立 agent 核对（第 7 轮；检查 1 次）</td></tr><tr><td>用量</td><td>11 次调用，50,423 token</td></tr></table>
+<h2>复核</h2><table><tr><td>2026-11-29T22:53:25Z</td><td>独立 Claude agent（只看题意和 Lean 陈述）：final_statement → ok。6 条盲测中判为忠于原题；盲测混了 2 条改弱的陈述，都被查出。 没有人工审稿。</td></tr></table>
+<h2>重跑</h2><p class="mut">需要项目存档里的程序，这个网站上没有。</p><pre>cd 数学猜想工厂
+python3 factory/verify.py    # 重查所有保存的证明，不花 token
+python3 factory/controls.py known   # 会调用模型；对照必须先全部通过
+python3 factory/run_known.py  # 做完的阶段会跳过
+python3 factory/build_site.py</pre>
+<h2>AI 和人各做了什么</h2><p>AI：Claude 选题、写 Lean 陈述和证明思路、写检查和搜索程序；DeepSeek 初查陈述、尝试证明，通过的题再由另一个 Claude agent 核对陈述。程序：查现状、有限搜索、Lean 检查。</p><p>人：项目负责人提出目标并定规则，没有审过这道题的数学内容。</p>
+<h2>局限</h2><p>这是已知结果，不是新结果，也不算解决开放问题。查现状只看了几个来源，搜不到不等于没人解决。DeepSeek 的初查不能代替独立的陈述核对。失败只说明这一次尝试没有成功。</p>
+<h2>版本和更正</h2><table><tr><td>2026-11-29T22:27:55Z</td><td>probe：ok</td></tr><tr><td>2026-11-29T22:30:31Z</td><td>faith：ok</td></tr><tr><td>2026-11-29T22:32:15Z</td><td>attempt：fail</td></tr><tr><td>2026-11-29T22:41:12Z</td><td>attempt：fail</td></tr><tr><td>2026-11-29T22:45:43Z</td><td>attempt：fail</td></tr><tr><td>2026-11-29T22:49:25Z</td><td>attempt：lean_ok</td></tr><tr><td>2026-11-29T22:49:26Z</td><td>更正：证明主体由 DeepSeek 写；最后一处（big 引理漏掉的前提 p ≤ 241）由 Claude 补上，整份文件随后重新通过检查。</td></tr></table></main><footer class="mut">页面于 2026-11-30T11:44:24Z 由运行记录生成。论文和 Lean 文件存档：<a href="https://doi.org/10.5281/zenodo.24682616">Zenodo 10.5281/zenodo.24682616</a>。题目来自 formal-conjectures 和 erdosproblems.com 的引用，陈述由本项目重写。</footer><script>(()=>{if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;let r=0;addEventListener("scroll",()=>{if(r)return;r=requestAnimationFrame(()=>{document.documentElement.style.setProperty("--s",(scrollY/Math.max(1,document.body.scrollHeight-innerHeight)).toFixed(4));r=0})},{passive:true});const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}},{rootMargin:"0px 0px -6% 0px"});document.querySelectorAll("main h2,main table,main ul.list li,main pre,main details").forEach(e=>{if(e.getBoundingClientRect().top>innerHeight){e.classList.add("rv");io.observe(e)}});document.querySelectorAll(".nums b").forEach(b=>{const n=+b.textContent;if(!(n>0))return;let t0=0;const f=t=>{t0=t0||t;const k=Math.min(1,(t-t0)/900);b.textContent=Math.round(n*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)};b.textContent="0";requestAnimationFrame(f)})})()</script></body></html>
