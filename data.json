@@ -1,0 +1,239 @@
+{
+ "generated": "2026-11-30T11:44:24Z",
+ "counts": {
+  "verified": 0,
+  "partial": 0,
+  "written": 0,
+  "numeric": 0,
+  "failed": 10,
+  "open": 0,
+  "excluded": 1
+ },
+ "known_counts": {
+  "verified": 18,
+  "partial": 0,
+  "written": 0,
+  "numeric": 0,
+  "failed": 0,
+  "open": 0,
+  "excluded": 0
+ },
+ "known_total": 18,
+ "controls": {
+  "utc": "2026-11-30T01:15:24Z",
+  "mode": "known",
+  "hash": "31ad7ce3129ce838",
+  "passed": true,
+  "failed": [],
+  "total": 31
+ },
+ "calls": 417,
+ "tokens": 2950559,
+ "tokens_controls": 178857,
+ "tokens_problems": 2771702,
+ "problems": [
+  {
+   "id": "erdos-137",
+   "kind": "open",
+   "title": "连续整数之积能否是 powerful 数",
+   "status": "failed",
+   "tier": "中"
+  },
+  {
+   "id": "erdos-287",
+   "kind": "open",
+   "title": "单位分数和为 1 时的最大间隔",
+   "status": "failed",
+   "tier": "中"
+  },
+  {
+   "id": "erdos-307",
+   "kind": "open",
+   "title": "两组素数倒数和的乘积为 1",
+   "status": "failed",
+   "tier": "中"
+  },
+  {
+   "id": "erdos-366",
+   "kind": "open",
+   "title": "相邻的 2-full 与 3-full 数",
+   "status": "failed",
+   "tier": "中"
+  },
+  {
+   "id": "erdos-458",
+   "kind": "open",
+   "title": "相邻素数之间的最小公倍数",
+   "status": "failed",
+   "tier": "中"
+  },
+  {
+   "id": "erdos-488",
+   "kind": "excluded",
+   "title": "倍数集合的密度比",
+   "status": "excluded",
+   "tier": "中"
+  },
+  {
+   "id": "erdos-647",
+   "kind": "open",
+   "title": "m+τ(m) 的上界",
+   "status": "failed",
+   "tier": "中"
+  },
+  {
+   "id": "erdos-677",
+   "kind": "open",
+   "title": "两段连续整数的最小公倍数",
+   "status": "failed",
+   "tier": "中"
+  },
+  {
+   "id": "erdos-699",
+   "kind": "open",
+   "title": "二项式系数的公共素因子",
+   "status": "failed",
+   "tier": "中"
+  },
+  {
+   "id": "erdos-850",
+   "kind": "open",
+   "title": "连续三项素因子相同",
+   "status": "failed",
+   "tier": "中"
+  },
+  {
+   "id": "erdos-779",
+   "kind": "open",
+   "title": "素数阶乘加素数",
+   "status": "failed",
+   "tier": "中"
+  },
+  {
+   "id": "known-golomb",
+   "kind": "known",
+   "title": "相邻 powerful 数有无穷多对",
+   "status": "verified",
+   "tier": "低（只在本项目放宽）"
+  },
+  {
+   "id": "known-woods2",
+   "kind": "known",
+   "title": "x 与 y、x+1 与 y+1 素因子分别相同的数对有无穷多",
+   "status": "verified",
+   "tier": "低（只在本项目放宽）"
+  },
+  {
+   "id": "known-a2b3",
+   "kind": "known",
+   "title": "powerful 数恰好是 a²b³",
+   "status": "verified",
+   "tier": "低（只在本项目放宽）"
+  },
+  {
+   "id": "known-catalan",
+   "kind": "known",
+   "title": "Catalan 数的奇偶性",
+   "status": "verified",
+   "tier": "低（只在本项目放宽）"
+  },
+  {
+   "id": "known-composites",
+   "kind": "known",
+   "title": "大于 11 的整数都是两个合数之和",
+   "status": "verified",
+   "tier": "低（只在本项目放宽）"
+  },
+  {
+   "id": "known-fib",
+   "kind": "known",
+   "title": "每个正整数都整除某个斐波那契数",
+   "status": "verified",
+   "tier": "低（只在本项目放宽）"
+  },
+  {
+   "id": "known-2n+1",
+   "kind": "known",
+   "title": "n 整除 2ⁿ+1 有无穷多解",
+   "status": "verified",
+   "tier": "低（只在本项目放宽）"
+  },
+  {
+   "id": "known-2n-1",
+   "kind": "known",
+   "title": "n>1 时 n 不整除 2ⁿ−1",
+   "status": "verified",
+   "tier": "低（只在本项目放宽）"
+  },
+  {
+   "id": "known-tau",
+   "kind": "known",
+   "title": "约数个数不超过 2√n",
+   "status": "verified",
+   "tier": "低（只在本项目放宽）"
+  },
+  {
+   "id": "known-egypt",
+   "kind": "known",
+   "title": "1 可以写成任意 k≥3 个不同单位分数之和",
+   "status": "verified",
+   "tier": "低（只在本项目放宽）"
+  },
+  {
+   "id": "known-riesel",
+   "kind": "known",
+   "title": "509203 是 Riesel 数",
+   "status": "verified",
+   "tier": "低（只在本项目放宽）"
+  },
+  {
+   "id": "known-riesel-inf",
+   "kind": "known",
+   "title": "Riesel 数有无穷多个",
+   "status": "verified",
+   "tier": "低（只在本项目放宽）"
+  },
+  {
+   "id": "known-sierpinski-inf",
+   "kind": "known",
+   "title": "Sierpiński 数有无穷多个",
+   "status": "verified",
+   "tier": "低（只在本项目放宽）"
+  },
+  {
+   "id": "known-three-squares",
+   "kind": "known",
+   "title": "4ᵃ(8b+7) 不是三个平方数之和",
+   "status": "verified",
+   "tier": "低（只在本项目放宽）"
+  },
+  {
+   "id": "known-fact-square",
+   "kind": "known",
+   "title": "n>1 时 n! 不是平方数",
+   "status": "verified",
+   "tier": "低（只在本项目放宽）"
+  },
+  {
+   "id": "known-five-cubes",
+   "kind": "known",
+   "title": "每个整数都是五个整数立方之和",
+   "status": "verified",
+   "tier": "低（只在本项目放宽）"
+  },
+  {
+   "id": "known-square-tri",
+   "kind": "known",
+   "title": "既是三角数又是平方数的数有无穷多个",
+   "status": "verified",
+   "tier": "低（只在本项目放宽）"
+  },
+  {
+   "id": "known-three-consec",
+   "kind": "known",
+   "title": "三个连续正整数之积不是完全幂",
+   "status": "verified",
+   "tier": "低（只在本项目放宽）"
+  }
+ ]
+}
