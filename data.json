@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-30T11:44:24Z",
+ "generated": "2026-12-01T09:54:25Z",
  "counts": {
   "verified": 0,
   "partial": 0,
@@ -27,10 +27,10 @@
   "failed": [],
   "total": 31
  },
- "calls": 417,
- "tokens": 2950559,
+ "calls": 15929,
+ "tokens": 154995829,
  "tokens_controls": 178857,
- "tokens_problems": 2771702,
+ "tokens_problems": 154816972,
  "problems": [
   {
    "id": "erdos-137",
